@@ -67,7 +67,7 @@ async function callAnthropic(userMessage: string): Promise<string> {
 
 export class GenerationTimeoutError extends Error {
     constructor() {
-        super("Still generating your answer — please try again.");
+        super("The answer took too long to generate. Please try again.");
         this.name = "GenerationTimeoutError";
     }
 }
