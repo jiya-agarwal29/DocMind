@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
     "rag:create-index": "node scripts/create-vector-index.mjs",
     "rag:backfill": "node --env-file=.env.local --import tsx scripts/backfill-document-chunks.mjs"
   },
