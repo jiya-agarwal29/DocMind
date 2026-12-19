@@ -3,14 +3,15 @@
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Check, Circle, Loader2 } from "lucide-react";
 import { signIn } from "next-auth/react";
-import { SignupSchema } from "@/lib/validation/schemas";
+import { PASSWORD_RULES, SignupSchema } from "@/lib/validation/schemas";
+import { PasswordInput } from "@/components/PasswordInput";
 
 const FIELD_ERROR_MESSAGES: Record<string, string> = {
     email: "Please enter a valid email address.",
     name: "Name must be at least 2 characters.",
-    password: "Password must be at least 8 characters.",
+    // password is intentionally absent: its specific rule message is shown.
 };
 
 // Only follow a callbackUrl that points somewhere inside this app — never an
@@ -46,10 +47,13 @@ function SignupForm() {
 
         const parsed = SignupSchema.safeParse({ email, name, password });
         if (!parsed.success) {
-            const field = parsed.error.issues[0].path[0] as string;
+            const issue = parsed.error.issues[0];
+            const field = issue.path[0] as string;
             setError(
-                FIELD_ERROR_MESSAGES[field] ??
-                    "Please check your input and try again."
+                field === "password"
+                    ? issue.message
+                    : (FIELD_ERROR_MESSAGES[field] ??
+                          "Please check your input and try again.")
             );
             return;
         }
@@ -74,7 +78,9 @@ function SignupForm() {
                 const data = await res.json().catch(() => null);
                 const field = data?.field as string | undefined;
                 setError(
-                    (field && FIELD_ERROR_MESSAGES[field]) ??
+                    (field === "password" && typeof data?.error === "string"
+                        ? data.error
+                        : field && FIELD_ERROR_MESSAGES[field]) ||
                         "Something went wrong. Please try again in a moment."
                 );
                 return;
@@ -156,15 +162,39 @@ function SignupForm() {
                         >
                             Password
                         </label>
-                        <input
+                        <PasswordInput
                             id="password"
-                            type="password"
                             required
                             autoComplete="new-password"
+                            aria-describedby="password-hint"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="rounded-md border border-black/[.12] bg-transparent px-3 py-2 text-sm text-zinc-950 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 dark:border-white/[.15] dark:text-zinc-50 dark:focus:border-indigo-400"
                         />
+                        <ul id="password-hint" className="flex flex-col gap-0.5">
+                            {PASSWORD_RULES.map((rule) => {
+                                const met = rule.test(password);
+                                return (
+                                    <li
+                                        key={rule.id}
+                                        className={`flex items-center gap-1.5 text-xs ${
+                                            met
+                                                ? "text-green-700 dark:text-green-400"
+                                                : "text-zinc-500 dark:text-zinc-400"
+                                        }`}
+                                    >
+                                        {met ? (
+                                            <Check size={12} aria-hidden="true" />
+                                        ) : (
+                                            <Circle size={12} aria-hidden="true" />
+                                        )}
+                                        <span>{rule.label}</span>
+                                        <span className="sr-only">
+                                            {met ? "(met)" : "(not met)"}
+                                        </span>
+                                    </li>
+                                );
+                            })}
+                        </ul>
                     </div>
 
                     {error && (

@@ -1,9 +1,49 @@
 import { z } from "zod";
 
+// Single source of truth for sign-up password rules. The schema below, the
+// server route and the live checklist on the sign-up page all use this list.
+// Order matters: the first unmet rule is the one reported as the error.
+export const PASSWORD_RULES = [
+  {
+    id: "length",
+    label: "At least 8 characters",
+    message: "Password must be at least 8 characters",
+    test: (p: string) => p.length >= 8,
+  },
+  {
+    id: "upper",
+    label: "One uppercase letter",
+    message: "Password must include an uppercase letter",
+    test: (p: string) => /\p{Lu}/u.test(p),
+  },
+  {
+    id: "lower",
+    label: "One lowercase letter",
+    message: "Password must include a lowercase letter",
+    test: (p: string) => /\p{Ll}/u.test(p),
+  },
+  {
+    id: "number",
+    label: "One number",
+    message: "Password must include a number",
+    test: (p: string) => /\p{N}/u.test(p),
+  },
+  {
+    id: "special",
+    label: "One special character",
+    message: "Password must include a special character",
+    // Not a letter, not a digit, not whitespace.
+    test: (p: string) => /[^\p{L}\p{N}\s]/u.test(p),
+  },
+];
+
 export const SignupSchema = z.object({
   email: z.string().email("Invalid email address"),
   name: z.string().min(2, "Name must be at least 2 characters"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  password: PASSWORD_RULES.reduce(
+    (schema, rule) => schema.refine(rule.test, rule.message),
+    z.string(),
+  ),
 });
 
 export const LoginSchema = z.object({
