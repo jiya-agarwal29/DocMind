@@ -7,6 +7,7 @@ import { Check, Circle, Loader2 } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { PASSWORD_RULES, SignupSchema } from "@/lib/validation/schemas";
 import { PasswordInput } from "@/components/PasswordInput";
+import { safeInternalPath, withCallbackUrl } from "@/lib/safeInternalPath";
 
 const FIELD_ERROR_MESSAGES: Record<string, string> = {
     name: "Name must be at least 2 characters.",
@@ -15,13 +16,6 @@ const FIELD_ERROR_MESSAGES: Record<string, string> = {
 };
 
 const SCHEMA_MESSAGE_FIELDS = ["email", "password"];
-
-// Only follow a callbackUrl that points somewhere inside this app — never an
-// absolute or protocol-relative URL, which would be an open redirect.
-function safeInternalPath(raw: string | null): string | null {
-    if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
-    return raw;
-}
 
 export default function SignupPage() {
     return (
@@ -224,7 +218,7 @@ function SignupForm() {
                 <p className="mt-6 text-center text-sm text-zinc-600 dark:text-zinc-400">
                     Already have an account?{" "}
                     <Link
-                        href="/login"
+                        href={withCallbackUrl("/login", callbackUrl)}
                         className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
                     >
                         Log in

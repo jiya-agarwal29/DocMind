@@ -1,18 +1,32 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { PasswordInput } from "@/components/PasswordInput";
+import { safeInternalPath, withCallbackUrl } from "@/lib/safeInternalPath";
 import { EMAIL_MESSAGE, EmailSchema } from "@/lib/validation/schemas";
 
 const UNAVAILABLE_MESSAGE =
     "We couldn't sign you in right now. Please try again in a moment.";
 
 export default function LoginPage() {
+    return (
+        <Suspense fallback={null}>
+            <LoginForm />
+        </Suspense>
+    );
+}
+
+function LoginForm() {
     const router = useRouter();
+    // Where to go after login (e.g. back to an invite link). Only used if it
+    // points inside this app; otherwise we go to the dashboard.
+    const callbackUrl = safeInternalPath(
+        useSearchParams().get("callbackUrl")
+    );
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
@@ -54,7 +68,7 @@ export default function LoginPage() {
                 return;
             }
 
-            router.push("/dashboard");
+            router.push(callbackUrl ?? "/dashboard");
         } catch {
             setError(UNAVAILABLE_MESSAGE);
         } finally {
@@ -124,7 +138,7 @@ export default function LoginPage() {
                 <p className="mt-6 text-center text-sm text-zinc-600 dark:text-zinc-400">
                     Don&apos;t have an account?{" "}
                     <Link
-                        href="/signup"
+                        href={withCallbackUrl("/signup", callbackUrl)}
                         className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
                     >
                         Sign up
