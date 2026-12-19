@@ -6,6 +6,10 @@ import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { PasswordInput } from "@/components/PasswordInput";
+import { EMAIL_MESSAGE, EmailSchema } from "@/lib/validation/schemas";
+
+const UNAVAILABLE_MESSAGE =
+    "We couldn't sign you in right now. Please try again in a moment.";
 
 export default function LoginPage() {
     const router = useRouter();
@@ -17,23 +21,42 @@ export default function LoginPage() {
     async function handleSubmit(e: FormEvent) {
         e.preventDefault();//necessary to write with e:form event to prevent full page loader
         setError(null);
+
+        const parsedEmail = EmailSchema.safeParse(email);
+        if (!parsedEmail.success) {
+            setError(EMAIL_MESSAGE);
+            return;
+        }
+
         setIsSubmitting(true);
 
         try {
             const result = await signIn("credentials", {
-                email,
+                email: parsedEmail.data,
                 password,
                 redirect: false,
             });
 
-            if (!result || result.error) {
-                setError("Invalid email or password. Please try again.");
+            if (!result) {
+                setError(UNAVAILABLE_MESSAGE);
+                return;
+            }
+
+            if (result.error) {
+                // Wrong credentials stay generic: never reveal whether the
+                // email exists. Anything else is treated as a server problem,
+                // never blamed on the user's password.
+                setError(
+                    result.error === "CredentialsSignin"
+                        ? "Incorrect email or password."
+                        : UNAVAILABLE_MESSAGE
+                );
                 return;
             }
 
             router.push("/dashboard");
         } catch {
-            setError("Something went wrong. Please try again in a moment.");
+            setError(UNAVAILABLE_MESSAGE);
         } finally {
             setIsSubmitting(false);
         }

@@ -9,10 +9,12 @@ import { PASSWORD_RULES, SignupSchema } from "@/lib/validation/schemas";
 import { PasswordInput } from "@/components/PasswordInput";
 
 const FIELD_ERROR_MESSAGES: Record<string, string> = {
-    email: "Please enter a valid email address.",
     name: "Name must be at least 2 characters.",
-    // password is intentionally absent: its specific rule message is shown.
+    // email and password are intentionally absent: the schema's specific
+    // message is shown for them.
 };
+
+const SCHEMA_MESSAGE_FIELDS = ["email", "password"];
 
 // Only follow a callbackUrl that points somewhere inside this app — never an
 // absolute or protocol-relative URL, which would be an open redirect.
@@ -50,7 +52,7 @@ function SignupForm() {
             const issue = parsed.error.issues[0];
             const field = issue.path[0] as string;
             setError(
-                field === "password"
+                SCHEMA_MESSAGE_FIELDS.includes(field)
                     ? issue.message
                     : (FIELD_ERROR_MESSAGES[field] ??
                           "Please check your input and try again.")
@@ -78,7 +80,9 @@ function SignupForm() {
                 const data = await res.json().catch(() => null);
                 const field = data?.field as string | undefined;
                 setError(
-                    (field === "password" && typeof data?.error === "string"
+                    (field &&
+                    SCHEMA_MESSAGE_FIELDS.includes(field) &&
+                    typeof data?.error === "string"
                         ? data.error
                         : field && FIELD_ERROR_MESSAGES[field]) ||
                         "Something went wrong. Please try again in a moment."

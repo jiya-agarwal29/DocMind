@@ -37,8 +37,12 @@ export const PASSWORD_RULES = [
   },
 ];
 
+// Shared by sign-up and login: trim and lowercase first, then validate.
+export const EMAIL_MESSAGE = "Enter a valid email address, like name@example.com";
+export const EmailSchema = z.string().trim().toLowerCase().email(EMAIL_MESSAGE);
+
 export const SignupSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: EmailSchema,
   name: z.string().min(2, "Name must be at least 2 characters"),
   password: PASSWORD_RULES.reduce(
     (schema, rule) => schema.refine(rule.test, rule.message),
@@ -47,7 +51,7 @@ export const SignupSchema = z.object({
 });
 
 export const LoginSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: EmailSchema,
   password: z.string().min(1, "Password is required"),
 });
 
