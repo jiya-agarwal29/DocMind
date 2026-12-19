@@ -96,7 +96,7 @@ flowchart LR
 | Password storage | Passwords are hashed with bcrypt and never stored in plain text. |
 | Invite links | Each link has a random 32-byte token, expires after 7 days, works once, and only for the invited email address. |
 | Safe login errors | Wrong credentials show one generic message, so it does not reveal whether an email exists. Server failures show a friendly message with no technical details. |
-| Safe redirects | When sign-up is opened from an invite link, the app only follows the return address (`callbackUrl`) if it points inside the app, so it cannot send people to another site. |
+| Safe redirects | Login and sign-up only follow the return address (`callbackUrl`, used by invite links) if it points inside the app. Absolute URLs, `//host`, and backslash or control-character tricks are blocked, so it cannot send people to another site. |
 | Grounded answers | The AI is told to answer only from the retrieved documents and to say so when they do not cover the question. |
 | Rate limiting | AI search is limited per user to protect the AI quota. |
 | Container | The Docker image runs as a non-root user. `.env` files are excluded from the image. |
@@ -170,6 +170,5 @@ Not built yet:
 - A dropdown to switch workspaces (today there is a link back to the dashboard).
 - A live preview in the Markdown editor.
 - Show sources only when the answer actually uses them.
-- Return to the invite after logging in. Sign-up already does this, but the login page ignores `callbackUrl`, so an invited person has to click the invite link again.
 - A shared rate limiter that works across several server instances (it is in memory today).
 - Move from the deprecated `@google/generative-ai` package to Google's newer SDK.
